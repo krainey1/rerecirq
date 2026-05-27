@@ -121,6 +121,7 @@ def generate_circuits_from_params_or_u(
                                                        matrix.real.copy(),
                                                        clean_ryxxy=clean_ryxxy) #composes our list of operations /gates, apply it to matrix
         # prepare_slater_determinant -> decomposes the slater determinant matrix into a sequence of givens rotations -> prepares gates
+        #https://github.com/quantumlib/OpenFermion/blob/v1.7.1/src/openfermion/circuits/slater_determinants.py#L155-L191
         circuits.append(permuted_circuit) #append circuit from list 
 
     if return_unitaries: #if this is marked True, return the unitary list 

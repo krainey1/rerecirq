@@ -1,4 +1,5 @@
 #code needed for conversion, adjusted to fix bad register name issue
+#credit to pytket contributors, is a fork of their work
 import cmath
 import re
 from logging import warning

@@ -23,7 +23,7 @@ from recirq.hfvqe.objective import generate_hamiltonian
 
 
 def kdelta(i: int, j: int):
-    """Kronecker delta function."""
+    """Kronecker delta function. As one might expect, 1.0 if equal, 0.0 if not"""
     return 1.0 if i == j else 0.0
 
 
@@ -36,6 +36,9 @@ def trace_distance(rho: np.ndarray, sigma: np.ndarray) -> float:
 
     Returns:
         The trace distance.
+        rho - sigma (substracts element wise)
+        np.linalg.norm computes the norm of the difference (the trace norm)
+        1 is the order of the norm 
     """
     return 0.5 * np.linalg.norm(rho - sigma, 1)
 
@@ -50,24 +53,29 @@ def compute_opdm(
             OpdmFunctional._calculate_data
         return_variance: Optional return covariances of the opdm
     """
-    qubits = results_dict['qubits']
-    num_qubits = len(qubits)
-    opdm = np.zeros((num_qubits, num_qubits))
+    qubits = results_dict['qubits'] #extracts the qubits from the results dictionary
+    num_qubits = len(qubits) #get the length / number of qubits
+    opdm = np.zeros((num_qubits, num_qubits)) #allocates a square matrix n x n n-># of qubits
     variance_dict = {'xy_even': {}, 'xy_odd': {}, 'z': {}}
     for circuit_idx, permutation in enumerate(
-            results_dict['qubit_permutations']):
-        for pair_idx in range(num_qubits - 1):
-            if pair_idx % 2 == 0:
+            results_dict['qubit_permutations']): #iterate over each measurement circuit
+        for pair_idx in range(num_qubits - 1): #walk through adjacent qubit pairs given current permutation
+            if pair_idx % 2 == 0: #pair at even indice, xy_even
                 data = results_dict['xy_even'][circuit_idx]
             else:
-                data = results_dict['xy_odd'][circuit_idx]
+                data = results_dict['xy_odd'][circuit_idx] #odd, xy_odd
+
+            """
+            for each pair qA, qB, off diagonal 1-rdm element estimated from the difference in expectation values
+            """
             q0, q1 = qubits[pair_idx:pair_idx + 2]
             qA, qB = permutation[pair_idx:pair_idx + 2]
             opdm[qA, qB] += np.mean(data[q1] - data[q0], axis=0) * 0.5
-            opdm[qB, qA] += np.mean(data[q1] - data[q0], axis=0) * 0.5
-
+            opdm[qB, qA] += np.mean(data[q1] - data[q0], axis=0) * 0.5 #conjugate element is filled
+            #0.5 converts into symmetrized matrix element
+            #axis = 0 columnwise-mean
         if return_variance:
-            # get covariance matrices
+            #compute the covariance matrix across measured pairs for the circuit
             even_pairs = [
                 qubits[idx:idx + 2] for idx in np.arange(0, num_qubits - 1, 2)
             ]
@@ -117,7 +125,8 @@ def compute_opdm(
                     format(circuit_idx))
             assert np.all(w >= 0)
 
-        if circuit_idx == 0:  # No re-ordering
+        if circuit_idx == 0:  # No re-ordering/no basis rotation needed
+            #(diagonal elements are occupation numbers measured directly in the z basis)
             for qubit_idx, q in enumerate(qubits):
                 data = results_dict['z'][circuit_idx][q]
                 opdm[qubit_idx, qubit_idx] = np.mean(data, axis=0)
@@ -133,6 +142,7 @@ def compute_opdm(
     return opdm
 
 
+#dont directly use this atm
 def covariance_construction_from_opdm(opdm: np.ndarray,
                                       num_samples: int):  # testpragma: no cover
     """Covariance generation from the opdm is from a Gaussian state.
@@ -205,7 +215,7 @@ def covariance_construction_from_opdm(opdm: np.ndarray,
 
     return variance_dict
 
-
+#dont directly use this atm
 def resample_opdm(opdm: np.ndarray,
                   var_dict: Dict) -> np.ndarray:  # testpragma: no cover
     """Resample an 1-RDM assuming Gaussian statistics.
@@ -263,13 +273,16 @@ def energy_from_opdm(opdm, constant, one_body_tensor, two_body_tensor):
         one_body_tensor: spatial one-body integrals
         two_body_tensor: spatial two-body integrals
     """
-    spin_opdm = np.kron(opdm, np.eye(2))
+    spin_opdm = np.kron(opdm, np.eye(2)) #expands the 1-rdm to to spin orbital space (kronecker product w/ 2x2 identity)
+    #^the alpha and beta spin channels
     spin_tpdm = 2 * wedge(spin_opdm, spin_opdm, (1, 1), (1, 1))
+    #^get the antisymmetic product 
     molecular_hamiltonian = generate_hamiltonian(
         constant=constant,
         one_body_integrals=one_body_tensor,
-        two_body_integrals=two_body_tensor)
+        two_body_integrals=two_body_tensor) #build the molecular hamiltonian operator
     rdms = InteractionRDM(spin_opdm, spin_tpdm)
+    #https://github.com/quantumlib/OpenFermion/blob/v1.7.1/src/openfermion/ops/representations/interaction_rdm.py
     return rdms.expectation(molecular_hamiltonian).real
 
 
@@ -291,6 +304,7 @@ def mcweeny_purification(rho: np.ndarray,
         error = np.linalg.norm(new_rho @ new_rho - new_rho)
     return new_rho
 
+#fidelity -> how close is the sate you actually prepared to the state you meant to prepare
 
 def fidelity_witness(target_unitary: np.ndarray, omega: List[int],
                      measured_opdm: np.ndarray) -> float:
