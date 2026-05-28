@@ -81,7 +81,7 @@ def rhf_func_generator(
     return unitary, energy, gradient
 
 #method was CG. testing BFGS
-def rhf_minimization(rhf_object, method='BFGS', initial_guess=None, verbose=True):
+def rhf_minimization(rhf_object, method='L-BFGS-B', initial_guess=None, verbose=True):
     """Perform Hartree-Fock energy minimization.
 
     Args:
