@@ -88,7 +88,7 @@ class RestrictedHartreeFockObjective(): #Restricted Hatrree-Fock Objective class
         """
         rdms = self.rdms_from_opdm_aa(opdm_aa)
         return rdms.expectation(self.hamiltonian).real
-
+"""
     def global_gradient_opdm(self, params: np.ndarray, alpha_opdm: np.ndarray):
         opdm = np.zeros((self.num_qubits, self.num_qubits), dtype=np.complex128)
         opdm[::2, ::2] = alpha_opdm
@@ -169,7 +169,48 @@ class RestrictedHartreeFockObjective(): #Restricted Hatrree-Fock Objective class
             grad[p] = grad_expectation
 
         return grad
+"""
 
+    def global_gradient_opdm(self, params: np.ndarray, alpha_opdm: np.ndarray):
+        opdm = np.zeros((self.num_qubits, self.num_qubits), dtype=np.complex128)
+        opdm[::2, ::2] = alpha_opdm
+        opdm[1::2, 1::2] = alpha_opdm
+        tpdm = 2 * wedge(opdm, opdm, (1, 1), (1, 1))
+
+        # NEW: contract the Hamiltonian with the RDMs once; independent of p
+        h = self.hamiltonian.one_body_tensor
+        V = self.hamiltonian.two_body_tensor
+        G = (-np.einsum('qb,pb->pq', h, opdm) + np.einsum('ap,aq->pq', h, opdm)
+             + np.einsum('qjkl,jpkl->pq', V, tpdm, optimize=True)
+             - np.einsum('iqkl,ipkl->pq', V, tpdm, optimize=True)
+             - np.einsum('ijpl,ijlq->pq', V, tpdm, optimize=True)
+             + np.einsum('ijkp,ijkq->pq', V, tpdm, optimize=True))
+
+        # unchanged
+        kappa_matrix = rhf_params_to_matrix(params,
+                                            len(self.occ) + len(self.virt),
+                                            self.occ, self.virt)
+        kappa_matrix_full = np.kron(kappa_matrix, np.eye(2))
+        w_full, v_full = np.linalg.eigh(-1j * kappa_matrix_full)
+        eigs_scaled_full = get_matrix_of_eigs(w_full)
+
+        grad = np.zeros(self.nocc * self.nvirt, dtype=np.complex128)
+
+        for p in range(self.nocc * self.nvirt):
+            grad_params = np.zeros_like(params)
+            grad_params[p] = 1
+            Y = rhf_params_to_matrix(grad_params,
+                                     len(self.occ) + len(self.virt), self.occ,
+                                     self.virt)
+            Y_full = np.kron(Y, np.eye(2))
+            Y_kl_full = v_full.conj().T @ Y_full @ v_full
+            pre_matrix_full = v_full @ (eigs_scaled_full *
+                                        Y_kl_full) @ v_full.conj().T
+
+            # NEW: replaces the six grad_expectation einsums
+            grad[p] = np.sum(pre_matrix_full * G).real
+
+        return grad
 
 #function/routine for generating the molecular hamiltonian as an InteractionOperator (needed for RestrictedHartreeFockObjective)
 def generate_hamiltonian(one_body_integrals: np.ndarray, #one body integrals, in numpy ndimensional array (kinetic + nuc attraction)
