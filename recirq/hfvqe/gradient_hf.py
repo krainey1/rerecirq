@@ -103,4 +103,4 @@ def rhf_minimization(rhf_object, method='CG', initial_guess=None, verbose=True):
                                 init_guess,
                                 jac=gradient,
                                 method=method,
-                                options={'disp': verbose}) #performs the energy minimization using scipy minimizer routine
+                                options={'disp': verbose, 'maxiter': 500}) #performs the energy minimization using scipy minimizer routine
