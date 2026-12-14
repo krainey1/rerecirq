@@ -132,7 +132,7 @@ def fast_rhf_minimization(obj, method='BFGS', initial_guess=None, verbose=True):
 """
 #method was CG. testing BFGS
 def rhf_minimization(rhf_object, method='CG', initial_guess=None, verbose=True):
-    """Perform Hartree-Fock energy minimization.
+    Perform Hartree-Fock energy minimization.
 
     Args:
         rhf_object: RestrictedHartreeFockObject we construct 
@@ -142,7 +142,7 @@ def rhf_minimization(rhf_object, method='CG', initial_guess=None, verbose=True):
 
     Returns:
         Scipy optimize result
-    """
+    
     _, energy, gradient = rhf_func_generator(rhf_object) #generates the energy, gradient, and unitary functions (we discard the unitary function)
     if initial_guess is None: #checks if initial guess has not been specified
         init_guess = np.zeros(rhf_object.nocc * rhf_object.nvirt) #defaults to all zeros (vector length nocc * nvirt) -> in RHF optimization parameters are the orbital rotation angles between occupied and virtual orbitals
