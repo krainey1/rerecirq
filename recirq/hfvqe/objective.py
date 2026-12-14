@@ -171,7 +171,7 @@ class RestrictedHartreeFockObjective(): #Restricted Hatrree-Fock Objective class
         return grad
 """
 
-    def global_gradient_opdm(self, params: np.ndarray, alpha_opdm: np.ndarray):
+def global_gradient_opdm(self, params: np.ndarray, alpha_opdm: np.ndarray):
         opdm = np.zeros((self.num_qubits, self.num_qubits), dtype=np.complex128)
         opdm[::2, ::2] = alpha_opdm
         opdm[1::2, 1::2] = alpha_opdm
