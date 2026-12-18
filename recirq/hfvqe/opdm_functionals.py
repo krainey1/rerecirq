@@ -40,7 +40,7 @@ class RDMGenerator():  # testpragma: no cover
             opdm = cca.mcweeny_purification(opdm)
         return opdm
 
-
+"""
 class OpdmFunctional():  # testpragma: no cover
 
     def __init__(self,
@@ -143,3 +143,4 @@ class OpdmFunctional():  # testpragma: no cover
         return cca.energy_from_opdm(opdm, self.constant,
                                     self.one_body_integrals,
                                     self.two_body_integrals)
+    """
